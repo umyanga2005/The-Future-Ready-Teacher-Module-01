@@ -1,0 +1,1569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Module 1: The Future-Ready Teacher</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0d1b2a;
+            --surface-color: #1b263b;
+            --surface-light: #415a77;
+            --accent-color: #f0b429;
+            --accent-secondary: #4ecdc4;
+            --text-main: #e0e1dd;
+            --text-muted: #a9b4c2;
+            --sidebar-width: 300px;
+            --correct-color: #2ecc71;
+            --incorrect-color: #e74c3c;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            line-height: 1.6;
+        }
+        h1, h2, h3, h4 { font-family: 'Playfair Display', serif; color: var(--accent-color); margin-bottom: 1rem; }
+        h1 { font-size: 2.5rem; line-height: 1.2; }
+        h2 { font-size: 2rem; border-bottom: 2px solid var(--surface-light); padding-bottom: 0.5rem; margin-top: 1rem; }
+        h3 { font-size: 1.5rem; color: var(--accent-secondary); margin-top: 1.5rem;}
+        p { margin-bottom: 1rem; font-size: 1.1rem; }
+        ul { margin-bottom: 1rem; padding-left: 2rem; font-size: 1.1rem; list-style-type: none; }
+        ul li { margin-bottom: 0.5rem; position: relative; }
+        ul li::before {
+            content: '●'; color: var(--accent-secondary); position: absolute; left: -1.5rem; font-size: 0.8rem; top: 0.2rem;
+        }
+        a { color: var(--accent-secondary); text-decoration: none; transition: color 0.3s; }
+        a:hover { color: var(--accent-color); text-decoration: underline; }
+        .sidebar {
+            width: var(--sidebar-width); background-color: rgba(27, 38, 59, 0.8);
+            backdrop-filter: blur(10px); border-right: 1px solid var(--surface-light);
+            display: flex; flex-direction: column; z-index: 10;
+        }
+        .sidebar-header { padding: 2rem 1.5rem; border-bottom: 1px solid var(--surface-light); }
+        .sidebar-header h2 { font-size: 1.2rem; margin: 0; border: none; padding: 0; color: var(--text-main); }
+        .toc { flex-grow: 1; overflow-y: auto; padding: 1rem 0; }
+        .toc-item {
+            padding: 0.8rem 1.5rem; cursor: pointer; transition: background 0.2s;
+            font-size: 0.95rem; color: var(--text-muted); border-left: 4px solid transparent;
+        }
+        .toc-item:hover { background-color: var(--surface-light); color: var(--text-main); }
+        .toc-item.active {
+            background-color: rgba(240, 180, 41, 0.1); color: var(--accent-color);
+            border-left-color: var(--accent-color); font-weight: 600;
+        }
+        .toc-lesson {
+            padding: 0.5rem 1.5rem; font-weight: 600; color: var(--accent-secondary);
+            text-transform: uppercase; font-size: 0.8rem; letter-spacing: 1px; margin-top: 1rem;
+        }
+        .main-content { flex-grow: 1; display: flex; flex-direction: column; position: relative; }
+        .progress-bar-container { height: 4px; background-color: var(--surface-color); width: 100%; }
+        .progress-bar { height: 100%; background-color: var(--accent-color); width: 0%; transition: width 0.3s ease; }
+        .pages-container { flex-grow: 1; position: relative; overflow: hidden; background-color: var(--bg-color); }
+        .page {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; padding: 3rem 4rem;
+            overflow-y: auto; opacity: 0; transform: translateX(20px);
+            transition: opacity 0.4s ease, transform 0.4s ease; pointer-events: none; visibility: hidden;
+        }
+        .page.active { opacity: 1; transform: translateX(0); pointer-events: auto; visibility: visible; }
+        .page-content-wrapper { max-width: 800px; margin: 0 auto; padding-bottom: 4rem; }
+        .bottom-nav {
+            height: 70px; background-color: var(--surface-color); border-top: 1px solid var(--surface-light);
+            display: flex; justify-content: space-between; align-items: center; padding: 0 2rem; z-index: 10;
+        }
+        button {
+            background-color: var(--surface-light); color: var(--text-main); border: none;
+            padding: 0.8rem 1.5rem; border-radius: 4px; font-size: 1rem; cursor: pointer;
+            transition: all 0.2s; font-family: 'Inter', sans-serif; font-weight: 600;
+        }
+        button:hover { background-color: var(--accent-color); color: var(--bg-color); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        #page-indicator { font-size: 0.9rem; color: var(--text-muted); font-weight: 600; }
+        .page-image {
+            width: 100%; max-height: 400px; object-fit: contain; border-radius: 8px;
+            margin: 1.5rem 0; cursor: zoom-in; box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            border: 1px solid var(--surface-light); transition: transform 0.3s;
+            background-color: white;
+        }
+        .page-image:hover { transform: scale(1.02); }
+        .lightbox {
+            display: none; position: fixed; z-index: 999; left: 0; top: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.9); backdrop-filter: blur(5px); align-items: center; justify-content: center;
+        }
+        .lightbox.active { display: flex; }
+        .lightbox-content { max-width: 90%; max-height: 90%; border-radius: 4px; box-shadow: 0 0 30px rgba(0,0,0,0.5); background-color: white; }
+        .lightbox-close {
+            position: absolute; top: 20px; right: 30px; color: white; font-size: 40px;
+            font-weight: bold; cursor: pointer; transition: color 0.3s;
+        }
+        .lightbox-close:hover { color: var(--accent-color); }
+        .takeaway-card {
+            background: linear-gradient(135deg, rgba(240, 180, 41, 0.1), rgba(240, 180, 41, 0.05));
+            border-left: 4px solid var(--accent-color); padding: 1.5rem 2rem; border-radius: 0 8px 8px 0; margin-top: 2rem;
+        }
+        .takeaway-card h3 { color: var(--accent-color); margin-top: 0; }
+        .reflection-card {
+            background-color: rgba(78, 205, 196, 0.1); border-left: 4px solid var(--accent-secondary);
+            padding: 1.5rem 2rem; border-radius: 0 8px 8px 0; margin-top: 2rem;
+        }
+        .reflection-card h3 { color: var(--accent-secondary); margin-top: 0; }
+        .cover-page { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; height: 100%; }
+        .cover-title { font-size: 3.5rem; color: var(--accent-color); margin-bottom: 1rem; }
+        .cover-subtitle { font-size: 1.8rem; color: var(--text-main); font-weight: 300; }
+        .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin: 2rem 0; }
+        .gallery img {
+            width: 100%; height: 150px; object-fit: contain; background-color: white; border-radius: 6px;
+            cursor: zoom-in; border: 1px solid var(--surface-light); transition: transform 0.3s;
+        }
+        .gallery img:hover { transform: scale(1.05); z-index: 2; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-color); }
+        ::-webkit-scrollbar-thumb { background: var(--surface-light); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent-secondary); }
+
+        /* Quiz Styles */
+        .quiz-container {
+            background-color: var(--surface-color); padding: 2rem; border-radius: 8px;
+            border: 1px solid var(--surface-light); margin-top: 2rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .mcq-options { display: flex; flex-direction: column; gap: 1rem; margin-top: 1.5rem; }
+        .mcq-option {
+            background-color: var(--surface-light); padding: 1rem; border-radius: 6px;
+            cursor: pointer; display: flex; align-items: center; gap: 1rem; transition: background 0.2s;
+        }
+        .mcq-option:hover { background-color: rgba(78, 205, 196, 0.2); }
+        .mcq-option input[type="radio"] { transform: scale(1.2); }
+        
+        .drag-drop-text { font-size: 1.2rem; line-height: 2; margin-bottom: 2rem; }
+        .drop-zone {
+            display: inline-block; min-width: 120px; height: 35px; border-bottom: 2px dashed var(--accent-secondary);
+            margin: 0 0.5rem; vertical-align: bottom; text-align: center; color: var(--accent-color); font-weight: bold; cursor: pointer;
+        }
+        .drop-zone.filled { border-bottom-style: solid; }
+        .drop-zone.correct-ans { color: var(--correct-color); border-color: var(--correct-color); }
+        
+        .drag-tokens { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 1rem; padding: 1rem; background: rgba(0,0,0,0.2); border-radius: 8px; }
+        .drag-token {
+            background-color: var(--accent-color); color: var(--bg-color); padding: 0.5rem 1rem;
+            border-radius: 20px; font-weight: bold; cursor: grab; user-select: none;
+        }
+        .drag-token:active { cursor: grabbing; }
+        .drag-token.dragging { opacity: 0.5; }
+
+        .fill-blank-input {
+            background-color: transparent; border: none; border-bottom: 2px solid var(--accent-secondary);
+            color: var(--accent-color); font-size: 1.1rem; font-family: 'Inter', sans-serif;
+            text-align: center; width: 150px; outline: none; margin: 0 0.5rem;
+        }
+        .fill-blank-input:focus { border-bottom-color: var(--accent-color); }
+
+        .quiz-feedback { margin-top: 1.5rem; font-weight: bold; padding: 1rem; border-radius: 4px; display: none; }
+        .quiz-feedback.correct { display: block; background-color: rgba(46, 204, 113, 0.1); color: var(--correct-color); border-left: 4px solid var(--correct-color); }
+        .quiz-feedback.incorrect { display: block; background-color: rgba(231, 76, 60, 0.1); color: var(--incorrect-color); border-left: 4px solid var(--incorrect-color); }
+        .quiz-feedback.neutral { display: block; background-color: rgba(240, 180, 41, 0.1); color: var(--accent-color); border-left: 4px solid var(--accent-color); }
+
+        .btn-group { display: flex; gap: 1rem; margin-top: 1.5rem; }
+        .check-btn { background-color: var(--accent-secondary); color: var(--bg-color); }
+        .check-btn:hover { background-color: #3bbcb3; }
+        .show-answer-btn { background-color: var(--incorrect-color); color: white; display: none; }
+        .show-answer-btn:hover { background-color: #c0392b; }
+
+        .results-container { text-align: center; padding: 4rem 2rem; }
+        .score-display { font-size: 4rem; color: var(--accent-color); font-weight: bold; margin: 2rem 0; font-family: 'Playfair Display', serif; }
+    </style>
+</head>
+<body>
+<div class="app-container" style="display:flex; width:100%; height:100%;">
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2>The Future-Ready Teacher</h2>
+        </div>
+        <div class="toc" id="toc">
+            <div class="toc-item" data-page="0">Cover</div>
+            <div class="toc-item" data-page="1">Module Introduction</div>
+            <div class="toc-item" data-page="2">Module Purpose</div>
+            <div class="toc-item" data-page="3">Module Learning Outcomes</div>
+            <div class="toc-item" data-page="4">Module Structure Overview</div>
+            <div class="toc-item" data-page="5">Participant Activities Overview (Module 1)</div>
+            <div class="toc-lesson">LESSON 1</div>
+            <div class="toc-item" data-page="6">MODULE 1 – LESSON 1</div>
+            <div class="toc-item" data-page="7">Lesson Introduction</div>
+            <div class="toc-item" data-page="8">The Changing Role of the Teacher</div>
+            <div class="toc-item" data-page="9">From ICT to Digital Pedagogy</div>
+            <div class="toc-item" data-page="10">What is a Future-Ready Teacher?</div>
+            <div class="toc-item" data-page="11">Impact of Digital Transformation on Classroom Practice</div>
+            <div class="toc-item" data-page="12">Key Principle: Technology Supports Pedagogy</div>
+            <div class="toc-item" data-page="13">Reflection Prompt</div>
+            <div class="toc-item" data-page="14" style="padding-left:2.5rem; font-size:0.85rem;">Knowledge Check 1</div>
+            <div class="toc-item" data-page="15" style="padding-left:2.5rem; font-size:0.85rem;">Knowledge Check 2</div>
+            <div class="toc-item" data-page="16" style="padding-left:2.5rem; font-size:0.85rem;">Knowledge Check 3</div>
+            <div class="toc-item" data-page="17" style="padding-left:2.5rem; font-size:0.85rem;">Knowledge Check 4</div>
+            <div class="toc-item" data-page="18" style="padding-left:2.5rem; font-size:0.85rem;">Knowledge Check 5</div>
+            <div class="toc-lesson">LESSON 2</div>
+            <div class="toc-item" data-page="19">MODULE 1 – LESSON 2</div>
+            <div class="toc-item" data-page="20">Lesson Introduction</div>
+            <div class="toc-item" data-page="21">The Digital Strategy for Schools to 2027</div>
+            <div class="toc-item" data-page="22">The Digital Learning Framework (DLF)</div>
+            <div class="toc-item" data-page="23">Connecting Policy to Classroom Practice</div>
+            <div class="toc-item" data-page="24">Why Policy Matters for Teachers</div>
+            <div class="toc-item" data-page="25">Reflection Prompt</div>
+            <div class="toc-item" data-page="26" style="padding-left:2.5rem; font-size:0.85rem;">Knowledge Check 1</div>
+            <div class="toc-item" data-page="27" style="padding-left:2.5rem; font-size:0.85rem;">Knowledge Check 2</div>
+            <div class="toc-item" data-page="28" style="padding-left:2.5rem; font-size:0.85rem;">Knowledge Check 3</div>
+            <div class="toc-item" data-page="29" style="padding-left:2.5rem; font-size:0.85rem;">Knowledge Check 4</div>
+            <div class="toc-item" data-page="30" style="padding-left:2.5rem; font-size:0.85rem;">Knowledge Check 5</div>
+            <div class="toc-lesson">LESSON 3</div>
+            <div class="toc-item" data-page="31">MODULE 1 – LESSON 3</div>
+            <div class="toc-item" data-page="32">Lesson Introduction</div>
+            <div class="toc-item" data-page="33">Understanding Digital Competence in Teaching</div>
+            <div class="toc-item" data-page="34">The Digital Learning Framework (DLF) as a Reflection Tool</div>
+            <div class="toc-item" data-page="35">Digital Self-Assessment Process</div>
+            <div class="toc-item" data-page="36">From Reflection to Action</div>
+            <div class="toc-item" data-page="37">Professional Growth Mindset</div>
+            <div class="toc-item" data-page="38">Reflection Prompt</div>
+            <div class="toc-item" data-page="39" style="padding-left:2.5rem; font-size:0.85rem;">Knowledge Check 1</div>
+            <div class="toc-item" data-page="40" style="padding-left:2.5rem; font-size:0.85rem;">Knowledge Check 2</div>
+            <div class="toc-item" data-page="41" style="padding-left:2.5rem; font-size:0.85rem;">Knowledge Check 3</div>
+            <div class="toc-item" data-page="42" style="padding-left:2.5rem; font-size:0.85rem;">Knowledge Check 4</div>
+            <div class="toc-item" data-page="43" style="padding-left:2.5rem; font-size:0.85rem;">Knowledge Check 5</div>
+            <div class="toc-lesson">LESSON 4</div>
+            <div class="toc-item" data-page="44">MODULE 1 – LESSON 4</div>
+            <div class="toc-item" data-page="45">Lesson Introduction</div>
+            <div class="toc-item" data-page="46">The Role of AI in Education</div>
+            <div class="toc-item" data-page="47">Academic Integrity and Responsible Use</div>
+            <div class="toc-item" data-page="48">Data Privacy and Child Protection</div>
+            <div class="toc-item" data-page="49">Understanding Bias in AI Systems</div>
+            <div class="toc-item" data-page="50">The Teacher as Ethical Decision-Maker</div>
+            <div class="toc-item" data-page="51">Ethical Scenarios in Classroom Practice</div>
+            <div class="toc-item" data-page="52">Responsible Integration of AI in Teaching</div>
+            <div class="toc-item" data-page="53">Reflection Prompt</div>
+            <div class="toc-item" data-page="54" style="padding-left:2.5rem; font-size:0.85rem;">Knowledge Check 1</div>
+            <div class="toc-item" data-page="55" style="padding-left:2.5rem; font-size:0.85rem;">Knowledge Check 2</div>
+            <div class="toc-item" data-page="56" style="padding-left:2.5rem; font-size:0.85rem;">Knowledge Check 3</div>
+            <div class="toc-item" data-page="57" style="padding-left:2.5rem; font-size:0.85rem;">Knowledge Check 4</div>
+            <div class="toc-item" data-page="58" style="padding-left:2.5rem; font-size:0.85rem;">Knowledge Check 5</div>
+            <div class="toc-lesson">MODULE SUMMARY</div>
+            <div class="toc-item" data-page="59">Knowledge Check Results</div>
+        </div>
+    </div>
+    <div class="main-content">
+        <div class="progress-bar-container"><div class="progress-bar" id="progress-bar"></div></div>
+        <div class="pages-container" id="pages-container">
+
+            <div class="page active" id="page-0">
+                <div class="page-content-wrapper cover-page">
+                    <h1 class="cover-title">MODULE 1</h1>
+                    <h2 class="cover-subtitle" style="border:none">The Future-Ready Teacher: Vision, Policy & Digital Strategy</h2>
+                    <br><br>
+                    <p style="color:var(--text-muted)">Interactive Digital Book</p>
+                </div>
+            </div>
+            <div class="page" id="page-1">
+                <div class="page-content-wrapper">
+                    <h2>Module Introduction</h2>
+                    <p>The role of the modern teacher is evolving rapidly in response to digital transformation, policy developments, and the increasing presence of artificial intelligence in education.</p>
+                    <p>This module provides the foundational understanding required to engage meaningfully with digital pedagogy in the primary classroom. It situates teaching practice within the national policy landscape, including the Digital Strategy for Schools to 2027 and the Digital Learning Framework (DLF), while also addressing emerging considerations around AI, ethics, and professional responsibility.</p>
+                    <p>Rather than focusing on tools alone, this module develops teachers’ capacity to critically reflect on their current digital practice, align it with national expectations, and identify clear professional growth targets.</p>
+                    <p>A key emphasis is placed on helping participants move from basic digital usage towards intentional, strategic, and pedagogically sound integration of technology in everyday classroom practice.</p>
+                    <p>By the end of this module, participants will have developed a clearer understanding of their own digital competence, the national expectations for digital teaching, and the ethical frameworks that guide responsible use of technology in schools.</p>
+                </div>
+            </div>
+            <div class="page" id="page-2">
+                <div class="page-content-wrapper">
+                    <h2>Module Purpose</h2>
+                    <p>This module is designed to help teachers:</p>
+                    <ul>
+                        <li>Understand national digital education policies and frameworks</li>
+                        <li>Evaluate their current digital teaching practice</li>
+                        <li>Develop awareness of ethical and responsible AI use</li>
+                        <li>Reflect on professional digital competencies</li>
+                        <li>Set clear, actionable goals for digital development in the classroom</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="page" id="page-3">
+                <div class="page-content-wrapper">
+                    <h2>Module Learning Outcomes</h2>
+                    <p>By the end of this module, participants will be able to:</p>
+                    <ul>
+                        <li>Align classroom practice with the Digital Strategy for Schools to 2027</li>
+                        <li>Use the Digital Learning Framework (DLF) to evaluate digital competence</li>
+                        <li>Critically reflect on the role of AI in education</li>
+                        <li>Identify ethical considerations in digital and AI-supported teaching</li>
+                        <li>Develop a personal digital vision statement for classroom practice</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="page" id="page-4">
+                <div class="page-content-wrapper">
+                    <h2>Module Structure Overview</h2>
+                    <p>This module is divided into four learning units (days/lessons):</p>
+                    <h3>Lesson 1: Digital Transformation in Education</h3>
+                    <p>This lesson introduces the concept of digital transformation in primary education and explores why digital competence is now an essential part of professional teaching practice.</p>
+                    <p>Participants will examine:</p>
+                    <ul>
+                        <li>The changing role of the teacher in a digital age</li>
+                        <li>The shift from traditional ICT use to embedded digital pedagogy</li>
+                        <li>The impact of digital tools on teaching, learning, and assessment</li>
+                        <li>The concept of the “Future-Ready Teacher”</li>
+                    </ul>
+                    <h3>Lesson 2: Understanding National Digital Policy</h3>
+                    <p>This lesson focuses on the key national frameworks guiding digital education in schools.</p>
+                    <p>Participants will explore:</p>
+                    <ul>
+                        <li>The Digital Strategy for Schools to 2027</li>
+                        <li>The Digital Learning Framework (DLF)</li>
+                        <li>Expectations for digital integration in Irish primary schools</li>
+                        <li>How policy translates into classroom practice</li>
+                    </ul>
+                    <h3>Lesson 3: Digital Competence &amp; Professional Reflection</h3>
+                    <p>This lesson supports teachers in evaluating their own digital skills and identifying areas for professional growth.</p>
+                    <p>Participants will:</p>
+                    <ul>
+                        <li>Complete a structured digital self-assessment using the DLF</li>
+                        <li>Reflect on strengths and areas for development</li>
+                        <li>Compare current practice with national expectations</li>
+                        <li>Set professional learning priorities</li>
+                    </ul>
+                    <h3>Lesson 4: AI, Ethics &amp; Professional Responsibility</h3>
+                    <p>This lesson introduces the ethical dimensions of using AI and digital tools in education.</p>
+                    <p>Participants will explore:</p>
+                    <ul>
+                        <li>The role of AI in teaching and learning</li>
+                        <li>Academic integrity and responsible AI use</li>
+                        <li>Data privacy and pupil safety</li>
+                        <li>Ethical decision-making in digital classrooms</li>
+                        <li>The importance of professional judgement in AI-supported education</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="page" id="page-5">
+                <div class="page-content-wrapper">
+                    <h2>Participant Activities Overview (Module 1)</h2>
+                    <p>Across the module, participants will complete the following core activities:</p>
+                    <ul>
+                        <li>Digital self-audit using DLF rubrics</li>
+                        <li>Policy exploration and “scavenger hunt” task (Digital Strategy 2027)</li>
+                        <li>AI ethics case study reflection and forum discussion</li>
+                        <li>Creation of a personal Digital Vision Statement for classroom practice</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="page" id="page-6">
+                <div class="page-content-wrapper">
+                    <img src="images/DIGITAL TRANSFORMATION IN EDUCATION — Module 1 Lesson 1.png" class="page-image" alt="MODULE 1 – LESSON 1">
+                    <h2>MODULE 1 – LESSON 1</h2>
+                    <h1>Digital Transformation in Education</h1>
+                </div>
+            </div>
+            <div class="page" id="page-7">
+                <div class="page-content-wrapper">
+                    <h2>Lesson Introduction</h2>
+                    <p>Digital transformation in education refers to the ongoing shift in how teaching, learning, assessment, and school organisation are supported and enhanced through digital technologies.</p>
+                    <p>In primary education, this transformation is not simply about introducing devices or apps into the classroom. Instead, it represents a fundamental change in how teachers design learning experiences, support pupil engagement, and develop key skills such as creativity, collaboration, communication, and critical thinking.</p>
+                    <p>Over the past decade, digital tools have moved from being optional supplements to becoming integrated components of effective teaching practice. This shift has been further accelerated by the emergence of artificial intelligence (AI), cloud-based learning environments, and increased expectations for digital competence across all areas of education.</p>
+                    <p>For teachers, this means that digital pedagogy is no longer a separate skill set. It is now an embedded aspect of professional practice that influences lesson planning, differentiation, assessment, communication, and reflection.</p>
+                    <p>However, digital transformation does not replace traditional pedagogy. Instead, it enhances it. The most effective teaching still relies on strong relationships, clear learning intentions, structured progression, and professional judgement. Digital tools act as enablers that support these core principles rather than replacing them.</p>
+                    <p>This lesson explores what digital transformation means in the context of primary education, how it is changing the role of the teacher, and what it means to be a “future-ready educator” in a rapidly evolving digital landscape.</p>
+                </div>
+            </div>
+            <div class="page" id="page-8">
+                <div class="page-content-wrapper">
+                    <img src="images/THE CHANGING ROLE OF THE TEACHER — Module 1 Lesson 1.png" class="page-image" alt="The Changing Role of the Teacher">
+                    <h2>The Changing Role of the Teacher</h2>
+                    <p>The role of the teacher has evolved significantly with the integration of digital technologies in education.</p>
+                    <p>Traditionally, the teacher’s role was primarily focused on:</p>
+                    <ul>
+                        <li>Delivering content</li>
+                        <li>Managing classroom instruction</li>
+                        <li>Assessing student learning through written or oral tasks</li>
+                    </ul>
+                    <p>In a digitally enhanced classroom, the teacher now also acts as:</p>
+                    <ul>
+                        <li>A learning designer who creates blended and flexible learning experiences</li>
+                        <li>A facilitator who guides pupils through interactive and collaborative tasks</li>
+                        <li>A curator of digital resources and learning tools</li>
+                        <li>A data-informed practitioner who uses digital feedback to inform teaching</li>
+                        <li>A digital citizen role model who promotes safe and ethical technology use</li>
+                    </ul>
+                    <p>This shift does not reduce the importance of the teacher. On the contrary, it increases the importance of professional judgement, as teachers must evaluate when and how digital tools should be used effectively.</p>
+                </div>
+            </div>
+            <div class="page" id="page-9">
+                <div class="page-content-wrapper">
+                    <img src="images/ICT VS DIGITAL PEDAGOGY — Module 1 Lesson 1.png" class="page-image" alt="From ICT to Digital Pedagogy">
+                    <h2>From ICT to Digital Pedagogy</h2>
+                    <p>A key distinction in modern education is the difference between basic ICT use and digital pedagogy.</p>
+                    <p>ICT Use (Traditional Model)</p>
+                    <ul>
+                        <li>Using computers for typing or presentations</li>
+                        <li>Isolated digital tasks</li>
+                        <li>Limited integration into lesson design</li>
+                    </ul>
+                    <p>Digital Pedagogy (Modern Model)</p>
+                    <ul>
+                        <li>Technology embedded into learning design</li>
+                        <li>Pupils actively create, collaborate, and communicate using digital tools</li>
+                        <li>Digital resources are used to enhance differentiation and inclusion</li>
+                        <li>Learning is interactive, reflective, and multimodal</li>
+                    </ul>
+                    <p>Digital pedagogy focuses on how learning is transformed, not just how content is delivered.</p>
+                </div>
+            </div>
+            <div class="page" id="page-10">
+                <div class="page-content-wrapper">
+                    <img src="images/THE FUTURE-READY TEACHER — Module 1 Lesson 1.png" class="page-image" alt="What is a Future-Ready Teacher?">
+                    <h2>What is a Future-Ready Teacher?</h2>
+                    <p>A future-ready teacher is an educator who can adapt to changing educational environments while maintaining strong pedagogical foundations.</p>
+                    <p>This includes the ability to:</p>
+                    <ul>
+                        <li>Integrate digital tools meaningfully into lessons</li>
+                        <li>Support diverse learner needs through technology</li>
+                        <li>Evaluate the quality and reliability of digital resources</li>
+                        <li>Use digital tools to improve efficiency without compromising quality</li>
+                        <li>Reflect critically on the ethical use of technology in education</li>
+                    </ul>
+                    <p>Being future-ready does not mean being an expert in every digital tool. Instead, it means developing confidence in selecting, evaluating, and adapting tools to support learning outcomes.</p>
+                </div>
+            </div>
+            <div class="page" id="page-11">
+                <div class="page-content-wrapper">
+                    <h2>Impact of Digital Transformation on Classroom Practice</h2>
+                    <p>Digital transformation affects multiple aspects of classroom practice, including:</p>
+                    <h3>Lesson Planning</h3>
+                    <p>Teachers can now access AI tools and digital platforms to support planning, idea generation, and resource creation.</p>
+                    <h3>Differentiation</h3>
+                    <p>Digital tools allow teachers to easily adjust content for different ability levels within the same classroom.</p>
+                    <h3>Assessment</h3>
+                    <p>Assessment can now include multimedia evidence such as audio recordings, videos, and interactive quizzes.</p>
+                    <h3>Feedback</h3>
+                    <p>Teachers can provide faster, more detailed feedback using digital platforms.</p>
+                    <h3>Communication</h3>
+                    <p>Digital tools enable more efficient communication with parents, colleagues, and school leadership.</p>
+                </div>
+            </div>
+            <div class="page" id="page-12">
+                <div class="page-content-wrapper">
+                    <img src="images/TECHNOLOGY SUPPORTS PEDAGOGY — Module 1 Lesson 1.png" class="page-image" alt="Key Principle: Technology Supports Pedagogy">
+                    <h2>Key Principle: Technology Supports Pedagogy</h2>
+                    <p>A fundamental principle of this course is that:</p>
+                    <p>Technology should never drive pedagogy. Pedagogy should always drive technology use.</p>
+                    <p>This means that every digital tool must be selected based on its educational purpose, not its novelty or popularity.</p>
+                    <p>Effective digital integration is always:</p>
+                    <ul>
+                        <li>Purposeful</li>
+                        <li>Curriculum-aligned</li>
+                        <li>Inclusive</li>
+                        <li>Reflective</li>
+                        <li>Ethically sound</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="page" id="page-13">
+                <div class="page-content-wrapper">
+                    <div class="reflection-card">
+                        <h3>Reflection Prompt</h3>
+                    <p>Consider your own teaching practice:</p>
+                    <ul>
+                        <li>Where are you currently using digital tools in your classroom?</li>
+                        <li>Are these tools enhancing learning, or simply replacing traditional methods?</li>
+                        <li>In what areas of your teaching could digital tools reduce workload or improve learning outcomes?</li>
+                    </ul>
+                    </div>
+                    <div class="takeaway-card">
+                        <h3>Key Takeaway</h3>
+                    <p>Digital transformation in education is not about replacing traditional teaching methods, but about enhancing them through thoughtful, purposeful, and pedagogically sound integration of technology.</p>
+                    <p>The future-ready teacher is not defined by technical expertise alone, but by the ability to make informed, ethical, and effective decisions about when and how to use digital tools to support learning.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="page" id="page-14">
+                <div class="page-content-wrapper">
+                    <h2>Lesson 1 - Knowledge Check 1 / 5</h2>
+                    <div class="quiz-container" data-type="mcq" data-correct="1">
+                        <p style="font-size: 1.2rem; font-weight: bold;">What does digital transformation in education represent?</p>
+                        <div class="mcq-options">
+                            <label class="mcq-option"><input type="radio" name="q_14" value="0"> Just introducing devices</label>
+                            <label class="mcq-option"><input type="radio" name="q_14" value="1"> A fundamental change in how teachers design learning</label>
+                            <label class="mcq-option"><input type="radio" name="q_14" value="2"> Replacing teachers with technology</label>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                        <div class="btn-group">
+                            <button class="check-btn" onclick="checkAnswer(this)">Check Answer</button>
+                            <button class="show-answer-btn" onclick="showAnswer(this)">Show Answer</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="page" id="page-15">
+                <div class="page-content-wrapper">
+                    <h2>Lesson 1 - Knowledge Check 2 / 5</h2>
+                    <div class="quiz-container" data-type="mcq" data-correct="1">
+                        <p style="font-size: 1.2rem; font-weight: bold;">Which principle is true regarding technology and pedagogy?</p>
+                        <div class="mcq-options">
+                            <label class="mcq-option"><input type="radio" name="q_15" value="0"> Technology should drive pedagogy</label>
+                            <label class="mcq-option"><input type="radio" name="q_15" value="1"> Pedagogy should drive technology use</label>
+                            <label class="mcq-option"><input type="radio" name="q_15" value="2"> They are unrelated</label>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                        <div class="btn-group">
+                            <button class="check-btn" onclick="checkAnswer(this)">Check Answer</button>
+                            <button class="show-answer-btn" onclick="showAnswer(this)">Show Answer</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="page" id="page-16">
+                <div class="page-content-wrapper">
+                    <h2>Lesson 1 - Knowledge Check 3 / 5</h2>
+                    <div class="quiz-container" data-type="drag" data-correct="">
+                        <p class="drag-drop-text">Drag the correct words to fill the gaps:<br><br>The role of the teacher has evolved from just delivering content to being a <span class="drop-zone" data-answer="learning designer"></span> and a <span class="drop-zone" data-answer="facilitator"></span>.</p>
+                        <div class="drag-tokens">
+                            <span class="drag-token" draggable="true" data-word="learning designer">learning designer</span>
+                            <span class="drag-token" draggable="true" data-word="facilitator">facilitator</span>
+                            <span class="drag-token" draggable="true" data-word="technician">technician</span>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                        <div class="btn-group">
+                            <button class="check-btn" onclick="checkAnswer(this)">Check Answer</button>
+                            <button class="show-answer-btn" onclick="showAnswer(this)">Show Answer</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="page" id="page-17">
+                <div class="page-content-wrapper">
+                    <h2>Lesson 1 - Knowledge Check 4 / 5</h2>
+                    <div class="quiz-container" data-type="drag" data-correct="">
+                        <p class="drag-drop-text">Drag the correct words to fill the gaps:<br><br>A future-ready teacher integrates digital tools <span class="drop-zone" data-answer="meaningfully"></span> into lessons.</p>
+                        <div class="drag-tokens">
+                            <span class="drag-token" draggable="true" data-word="rarely">rarely</span>
+                            <span class="drag-token" draggable="true" data-word="meaningfully">meaningfully</span>
+                            <span class="drag-token" draggable="true" data-word="randomly">randomly</span>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                        <div class="btn-group">
+                            <button class="check-btn" onclick="checkAnswer(this)">Check Answer</button>
+                            <button class="show-answer-btn" onclick="showAnswer(this)">Show Answer</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="page" id="page-18">
+                <div class="page-content-wrapper">
+                    <h2>Lesson 1 - Knowledge Check 5 / 5</h2>
+                    <div class="quiz-container" data-type="fill" data-correct="">
+                        <p class="drag-drop-text">Fill in the blank space:<br><br>Technology should never drive <input type="text" class="fill-blank-input" data-answer="pedagogy" placeholder="Type here...">. Pedagogy should always drive technology use.</p>
+                        <div class="quiz-feedback"></div>
+                        <div class="btn-group">
+                            <button class="check-btn" onclick="checkAnswer(this)">Check Answer</button>
+                            <button class="show-answer-btn" onclick="showAnswer(this)">Show Answer</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="page" id="page-19">
+                <div class="page-content-wrapper">
+                    <img src="images/UNDERSTANDING NATIONAL DIGITAL POLICY — Module 1 Lesson 2.png" class="page-image" alt="MODULE 1 – LESSON 2">
+                    <h2>MODULE 1 – LESSON 2</h2>
+                    <h1>Understanding National Digital Policy</h1>
+                </div>
+            </div>
+            <div class="page" id="page-20">
+                <div class="page-content-wrapper">
+                    <h2>Lesson Introduction</h2>
+                    <p>Digital education in primary schools is guided by a clear set of national policies and frameworks that define expectations for teaching, learning, and leadership in a digitally connected environment.</p>
+                    <p>For teachers, understanding these policies is essential not only for compliance, but for effective classroom implementation. National frameworks provide direction on how digital tools should be used to enhance pedagogy, support inclusion, and improve learner outcomes.</p>
+                    <p>This lesson introduces two key frameworks that underpin digital education in Irish primary schools:</p>
+                    <ul>
+                        <li>The Digital Strategy for Schools to 2027</li>
+                        <li>The Digital Learning Framework (DLF)</li>
+                    </ul>
+                    <p>Together, these documents outline what effective digital teaching looks like in practice and how schools can develop a shared vision for digital transformation.</p>
+                    <p>Rather than viewing policy as abstract or administrative, this lesson translates it into practical classroom implications that directly inform daily teaching practice.</p>
+                </div>
+            </div>
+            <div class="page" id="page-21">
+                <div class="page-content-wrapper">
+                    <img src="images/DIGITAL STRATEGY FOR SCHOOLS TO 2027 — Module 1 Lesson 2.png" class="page-image" alt="The Digital Strategy for Schools to 2027">
+                    <h2>The Digital Strategy for Schools to 2027</h2>
+                    <p>The Digital Strategy for Schools to 2027 sets out a national vision for embedding digital technologies across all levels of education.</p>
+                    <p>Its core aim is to ensure that digital learning becomes an integrated and sustainable part of teaching and learning in Irish schools.</p>
+                    <p>Key Priorities of the Strategy:</p>
+                    <ul>
+                        <li>Developing digital competence among teachers and learners</li>
+                        <li>Embedding digital technologies into curriculum delivery</li>
+                        <li>Supporting innovation in teaching and learning</li>
+                        <li>Promoting inclusion through accessible digital tools</li>
+                        <li>Ensuring safe, ethical, and responsible use of technology</li>
+                        <li>Strengthening school leadership in digital transformation</li>
+                    </ul>
+                    <p>For teachers, this means digital tools are not optional extras, but part of a structured national approach to improving education.</p>
+                    <p>Visit Link:</p>
+                    <p><a href="https://www.gov.ie/en/department-of-education/publications/digital-strategy-for-schools-to-2027/" target="_blank">https://www.gov.ie/en/department-of-education/publications/digital-strategy-for-schools-to-2027/</a></p>
+                    <p><a href="https://vimeo.com/712017807?fl=pl&amp;fe=cm" target="_blank">https://vimeo.com/712017807?fl=pl&amp;fe=cm</a></p>
+                </div>
+            </div>
+            <div class="page" id="page-22">
+                <div class="page-content-wrapper">
+                    <img src="images/THE DIGITAL LEARNING FRAMEWORK (DLF) — Module 1 Lesson 2.png" class="page-image" alt="The Digital Learning Framework (DLF)">
+                    <h2>The Digital Learning Framework (DLF)</h2>
+                    <p>The Digital Learning Framework (DLF) provides a structured model for evaluating and improving digital practice in schools.</p>
+                    <p>It is based on four key domains:</p>
+                    <p>1. Teaching and Learning</p>
+                    <p>Focuses on how digital technologies are used to enhance learning experiences in the classroom.</p>
+                    <p>2. Leadership and Management</p>
+                    <p>Examines how school leadership supports digital integration and innovation.</p>
+                    <p>3. Learner Experiences</p>
+                    <p>Explores how pupils engage with digital tools to support active, independent learning.</p>
+                    <p>4. Teachers’ Individual Practice</p>
+                    <p>Focuses on how teachers develop and apply digital competence in their own classroom practice.</p>
+                    <p>Each domain contains descriptors of “Highly Effective Practice”, which serve as benchmarks for professional development.</p>
+                    <p>Visit Link:</p>
+                    <p><a href="https://www.gov.ie/en/department-of-education/services/digital-learning-framework/" target="_blank">https://www.gov.ie/en/department-of-education/services/digital-learning-framework/</a></p>
+                    <p><a href="https://www.dlplanning.ie/" target="_blank">https://www.dlplanning.ie/</a></p>
+                    <p>What “Highly Effective Digital Practice” Looks Like</p>
+                    <p>Within the DLF, highly effective practice includes:</p>
+                    <ul>
+                        <li>Purposeful integration of digital tools into lesson design</li>
+                        <li>Active pupil engagement through digital learning activities</li>
+                        <li>Use of digital technologies to support differentiation and inclusion</li>
+                        <li>Regular reflection on digital teaching practice</li>
+                        <li>Collaboration and sharing of digital resources among teachers</li>
+                    </ul>
+                    <p>These descriptors are not about perfection, but about continuous professional improvement.</p>
+                </div>
+            </div>
+            <div class="page" id="page-23">
+                <div class="page-content-wrapper">
+                    <img src="images/FROM POLICY TO CLASSROOM PRACTICE — Module 1 Lesson 2.png" class="page-image" alt="Connecting Policy to Classroom Practice">
+                    <h2>Connecting Policy to Classroom Practice</h2>
+                    <p>One of the key challenges for teachers is translating policy into everyday teaching.</p>
+                    <p>In practical terms, this means:</p>
+                    <ul>
+                        <li>Using digital tools to support clear learning outcomes</li>
+                        <li>Designing lessons that incorporate digital interaction where appropriate</li>
+                        <li>Ensuring that technology enhances, not replaces, pedagogy</li>
+                        <li>Reflecting on how digital tools support inclusion and accessibility</li>
+                        <li>Aligning classroom practice with school-wide digital priorities</li>
+                    </ul>
+                    <p>For example:</p>
+                    <p>A teacher using a digital quiz tool is not just “using technology”, but contributing to:</p>
+                    <ul>
+                        <li>Formative assessment practices (DLF Teaching &amp; Learning)</li>
+                        <li>Learner engagement (DLF Learner Experiences)</li>
+                        <li>Digital competence development (Digital Strategy 2027)</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="page" id="page-24">
+                <div class="page-content-wrapper">
+                    <h2>Why Policy Matters for Teachers</h2>
+                    <p>Understanding national digital policy helps teachers to:</p>
+                    <ul>
+                        <li>Make informed decisions about technology use</li>
+                        <li>Justify digital practices within curriculum expectations</li>
+                        <li>Align classroom innovation with school development planning</li>
+                        <li>Ensure consistency across teaching teams</li>
+                        <li>Support long-term professional growth</li>
+                    </ul>
+                    <p>Policy is not separate from teaching practice—it defines the framework within which effective teaching takes place.</p>
+                </div>
+            </div>
+            <div class="page" id="page-25">
+                <div class="page-content-wrapper">
+                    <div class="reflection-card">
+                        <h3>Reflection Prompt</h3>
+                    <p>Consider your own classroom practice:</p>
+                    <ul>
+                        <li>Which aspects of the Digital Strategy for Schools to 2027 are already visible in your teaching?</li>
+                        <li>How does your current use of digital tools align with the DLF domains?</li>
+                        <li>Where could your digital practice be more intentional or structured?</li>
+                    </ul>
+                    <p>Write a short reflective response.</p>
+                    </div>
+                    <div class="takeaway-card">
+                        <h3>Key Takeaway</h3>
+                    <p>National digital policy provides the foundation for effective technology integration in education. The Digital Strategy for Schools to 2027 and the Digital Learning Framework (DLF) work together to guide teachers in developing purposeful, inclusive, and reflective digital teaching practices.</p>
+                    <p>Understanding these frameworks ensures that digital tools are used not randomly, but strategically and in alignment with national educational goals.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="page" id="page-26">
+                <div class="page-content-wrapper">
+                    <h2>Lesson 2 - Knowledge Check 1 / 5</h2>
+                    <div class="quiz-container" data-type="mcq" data-correct="0">
+                        <p style="font-size: 1.2rem; font-weight: bold;">What are the two key frameworks guiding digital education?</p>
+                        <div class="mcq-options">
+                            <label class="mcq-option"><input type="radio" name="q_26" value="0"> Digital Strategy to 2027 and DLF</label>
+                            <label class="mcq-option"><input type="radio" name="q_26" value="1"> Tech Plan and ICT Framework</label>
+                            <label class="mcq-option"><input type="radio" name="q_26" value="2"> Internet Rules and Web Strategy</label>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                        <div class="btn-group">
+                            <button class="check-btn" onclick="checkAnswer(this)">Check Answer</button>
+                            <button class="show-answer-btn" onclick="showAnswer(this)">Show Answer</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="page" id="page-27">
+                <div class="page-content-wrapper">
+                    <h2>Lesson 2 - Knowledge Check 2 / 5</h2>
+                    <div class="quiz-container" data-type="mcq" data-correct="1">
+                        <p style="font-size: 1.2rem; font-weight: bold;">Within the DLF, what is highly effective practice?</p>
+                        <div class="mcq-options">
+                            <label class="mcq-option"><input type="radio" name="q_27" value="0"> Random use of tools</label>
+                            <label class="mcq-option"><input type="radio" name="q_27" value="1"> Purposeful integration of digital tools into lesson design</label>
+                            <label class="mcq-option"><input type="radio" name="q_27" value="2"> Using devices only for typing</label>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                        <div class="btn-group">
+                            <button class="check-btn" onclick="checkAnswer(this)">Check Answer</button>
+                            <button class="show-answer-btn" onclick="showAnswer(this)">Show Answer</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="page" id="page-28">
+                <div class="page-content-wrapper">
+                    <h2>Lesson 2 - Knowledge Check 3 / 5</h2>
+                    <div class="quiz-container" data-type="drag" data-correct="">
+                        <p class="drag-drop-text">Drag the correct words to fill the gaps:<br><br>The DLF has four domains: Teaching and <span class="drop-zone" data-answer="Learning"></span>, Leadership and Management, Learner <span class="drop-zone" data-answer="Experiences"></span>, and Teachers' Individual Practice.</p>
+                        <div class="drag-tokens">
+                            <span class="drag-token" draggable="true" data-word="Learning">Learning</span>
+                            <span class="drag-token" draggable="true" data-word="Experiences">Experiences</span>
+                            <span class="drag-token" draggable="true" data-word="Typing">Typing</span>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                        <div class="btn-group">
+                            <button class="check-btn" onclick="checkAnswer(this)">Check Answer</button>
+                            <button class="show-answer-btn" onclick="showAnswer(this)">Show Answer</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="page" id="page-29">
+                <div class="page-content-wrapper">
+                    <h2>Lesson 2 - Knowledge Check 4 / 5</h2>
+                    <div class="quiz-container" data-type="drag" data-correct="">
+                        <p class="drag-drop-text">Drag the correct words to fill the gaps:<br><br>National digital policy helps teachers align classroom <span class="drop-zone" data-answer="innovation"></span> with school development <span class="drop-zone" data-answer="planning"></span>.</p>
+                        <div class="drag-tokens">
+                            <span class="drag-token" draggable="true" data-word="innovation">innovation</span>
+                            <span class="drag-token" draggable="true" data-word="boredom">boredom</span>
+                            <span class="drag-token" draggable="true" data-word="planning">planning</span>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                        <div class="btn-group">
+                            <button class="check-btn" onclick="checkAnswer(this)">Check Answer</button>
+                            <button class="show-answer-btn" onclick="showAnswer(this)">Show Answer</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="page" id="page-30">
+                <div class="page-content-wrapper">
+                    <h2>Lesson 2 - Knowledge Check 5 / 5</h2>
+                    <div class="quiz-container" data-type="fill" data-correct="">
+                        <p class="drag-drop-text">Fill in the blank space:<br><br>The Digital Strategy for Schools sets out a national <input type="text" class="fill-blank-input" data-answer="vision" placeholder="Type here..."> for embedding digital technologies.</p>
+                        <div class="quiz-feedback"></div>
+                        <div class="btn-group">
+                            <button class="check-btn" onclick="checkAnswer(this)">Check Answer</button>
+                            <button class="show-answer-btn" onclick="showAnswer(this)">Show Answer</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="page" id="page-31">
+                <div class="page-content-wrapper">
+                    <img src="images/UNDERSTANDING DIGITAL COMPETENCE — Module 1 Lesson 3.png" class="page-image" alt="MODULE 1 – LESSON 3">
+                    <h2>MODULE 1 – LESSON 3</h2>
+                    <h1>Digital Competence &amp; Professional Reflection</h1>
+                </div>
+            </div>
+            <div class="page" id="page-32">
+                <div class="page-content-wrapper">
+                    <h2>Lesson Introduction</h2>
+                    <p>Developing digital competence is a key component of modern teaching practice. As digital technologies become increasingly embedded in education, teachers are expected not only to use digital tools effectively, but to critically reflect on their own practice and continuously develop their professional skills.</p>
+                    <p>The Digital Learning Framework (DLF) provides a structured approach to understanding and improving digital competence across different areas of teaching and learning. It supports teachers in identifying strengths, recognising areas for development, and setting clear, achievable professional goals.</p>
+                    <p>This lesson focuses on helping participants reflect on their current level of digital competence in a structured and meaningful way. Rather than assessing technical skills alone, it encourages teachers to consider how digital tools are used to enhance pedagogy, support inclusion, improve assessment practices, and engage learners.</p>
+                    <p>The goal is not to achieve a “perfect score”, but to develop awareness and direction for professional growth.</p>
+                </div>
+            </div>
+            <div class="page" id="page-33">
+                <div class="page-content-wrapper">
+                    <h2>Understanding Digital Competence in Teaching</h2>
+                    <p>Digital competence in education goes beyond the ability to use devices or applications. It refers to the ability to use digital tools purposefully, effectively, and ethically to support teaching and learning.</p>
+                    <p>A digitally competent teacher is able to:</p>
+                    <ul>
+                        <li>Select appropriate digital tools for specific learning outcomes</li>
+                        <li>Integrate technology into lesson design in meaningful ways</li>
+                        <li>Support diverse learner needs through digital resources</li>
+                        <li>Evaluate the effectiveness of digital learning activities</li>
+                        <li>Reflect on and adapt digital teaching practices over time</li>
+                    </ul>
+                    <p>Digital competence is therefore both a practical skill set and a reflective professional mindset.</p>
+                </div>
+            </div>
+            <div class="page" id="page-34">
+                <div class="page-content-wrapper">
+                    <img src="images/THE DLF AS A REFLECTION TOOL — Module 1 Lesson 3.png" class="page-image" alt="The Digital Learning Framework (DLF) as a Reflection Tool">
+                    <h2>The Digital Learning Framework (DLF) as a Reflection Tool</h2>
+                    <p>The Digital Learning Framework (DLF) is designed to support teachers in evaluating their own digital practice across four key domains:</p>
+                    <ul>
+                        <li>Teaching and Learning</li>
+                        <li>Leadership and Management</li>
+                        <li>Learner Experiences</li>
+                        <li>Teachers’ Individual Practice</li>
+                    </ul>
+                    <p>In this lesson, the focus is placed primarily on Teachers’ Individual Practice, which examines how educators use digital technologies in their own classroom context.</p>
+                    <p>The DLF provides descriptors of practice ranging from emergent to highly effective, allowing teachers to locate their current practice and identify areas for improvement.</p>
+                </div>
+            </div>
+            <div class="page" id="page-35">
+                <div class="page-content-wrapper">
+                    <img src="images/THE DIGITAL SELF-ASSESSMENT PROCESS — Module 1 Lesson 3.png" class="page-image" alt="Digital Self-Assessment Process">
+                    <h2>Digital Self-Assessment Process</h2>
+                    <p>Participants will complete a structured digital self-assessment using the DLF framework.</p>
+                    <p>This process involves:</p>
+                    <h3>Step 1: Reflection on Current Practice</h3>
+                    <img src="images/THE DIGITAL SELF-ASSESSMENT PROCESS - 1.png" class="page-image" alt="Step 1">
+                    <p>Teachers reflect on how they currently use digital tools in areas such as:</p>
+                    <ul>
+                        <li>Lesson planning</li>
+                        <li>Classroom instruction</li>
+                        <li>Assessment and feedback</li>
+                        <li>Communication with parents and colleagues</li>
+                        <li>Resource creation and adaptation</li>
+                    </ul>
+                    <h3>Step 2: Identifying Strengths</h3>
+                    <img src="images/THE DIGITAL SELF-ASSESSMENT PROCESS - 2.png" class="page-image" alt="Step 2/3">
+                    <p>Teachers identify areas where they already demonstrate effective or highly effective digital practice, such as:</p>
+                    <ul>
+                        <li>Using digital tools for formative assessment</li>
+                        <li>Integrating multimedia resources into lessons</li>
+                        <li>Supporting pupil engagement through interactive activities</li>
+                        <li>Using technology to differentiate learning tasks</li>
+                    </ul>
+                    <h3>Step 3: Identifying Areas for Development</h3>
+                    <p>Teachers reflect on areas where digital integration could be strengthened, such as:</p>
+                    <ul>
+                        <li>More consistent use of digital assessment tools</li>
+                        <li>Greater use of AI-supported resource creation</li>
+                        <li>Improved integration of digital differentiation strategies</li>
+                        <li>Increased use of pupil-led digital learning activities</li>
+                    </ul>
+                    <h3>Step 4: Setting Professional Goals</h3>
+                    <img src="images/THE DIGITAL SELF-ASSESSMENT PROCESS - 3.png" class="page-image" alt="Step 4">
+                    <p>Based on the reflection process, teachers set 2–3 clear digital development goals for their classroom practice.</p>
+                    <p>These goals should be:</p>
+                    <ul>
+                        <li>Specific</li>
+                        <li>Achievable</li>
+                        <li>Relevant to classroom practice</li>
+                        <li>Aligned with school and national priorities</li>
+                    </ul>
+                    <p><a href="https://www.erc.ie/studies/programme-of-work/dlf/" target="_blank">https://www.erc.ie/studies/programme-of-work/dlf/</a></p>
+                </div>
+            </div>
+            <div class="page" id="page-36">
+                <div class="page-content-wrapper">
+                    <img src="images/FROM REFLECTION TO PROFESSIONAL GROWTH — Module 1 Lesson 3.png" class="page-image" alt="From Reflection to Action">
+                    <h2>From Reflection to Action</h2>
+                    <p>The purpose of digital competence reflection is not only self-awareness, but actionable improvement.</p>
+                    <p>Examples of professional goals might include:</p>
+                    <ul>
+                        <li>Integrating one digital formative assessment tool into weekly teaching</li>
+                        <li>Using AI to support lesson differentiation at least once per week</li>
+                        <li>Developing a digital portfolio system for pupil work</li>
+                        <li>Incorporating multimedia feedback into assessment practices</li>
+                    </ul>
+                    <p>These goals help bridge the gap between policy expectations and classroom implementation.</p>
+                </div>
+            </div>
+            <div class="page" id="page-37">
+                <div class="page-content-wrapper">
+                    <h2>Professional Growth Mindset</h2>
+                    <p>Developing digital competence is an ongoing process. Technology continues to evolve, and effective teaching requires continuous learning and adaptation.</p>
+                    <p>A growth mindset in digital education involves:</p>
+                    <ul>
+                        <li>Viewing technology as a learning opportunity rather than a challenge</li>
+                        <li>Being open to experimenting with new tools and approaches</li>
+                        <li>Reflecting regularly on what works and what does not</li>
+                        <li>Collaborating with colleagues to share digital practices</li>
+                    </ul>
+                    <p>This mindset is essential for long-term professional development in a digital education environment.</p>
+                </div>
+            </div>
+            <div class="page" id="page-38">
+                <div class="page-content-wrapper">
+                    <div class="reflection-card">
+                        <h3>Reflection Prompt</h3>
+                    <p>Consider your current teaching practice:</p>
+                    <ul>
+                        <li>Where do you feel most confident using digital tools?</li>
+                        <li>Which areas of your teaching could benefit most from digital support?</li>
+                        <li>What is one small, realistic change you could implement in the next two weeks?</li>
+                    </ul>
+                    <p>Record your reflections.</p>
+                    </div>
+                    <div class="takeaway-card">
+                        <h3>Key Takeaway</h3>
+                    <p>Digital competence is not defined by technical ability alone, but by the ability to use digital tools purposefully and reflectively to enhance teaching and learning.</p>
+                    <p>The DLF provides a structured framework to support this process, helping teachers move from basic usage towards intentional, effective, and reflective digital practice.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="page" id="page-39">
+                <div class="page-content-wrapper">
+                    <h2>Lesson 3 - Knowledge Check 1 / 5</h2>
+                    <div class="quiz-container" data-type="mcq" data-correct="2">
+                        <p style="font-size: 1.2rem; font-weight: bold;">What is a key characteristic of digital competence?</p>
+                        <div class="mcq-options">
+                            <label class="mcq-option"><input type="radio" name="q_39" value="0"> Technical ability alone</label>
+                            <label class="mcq-option"><input type="radio" name="q_39" value="1"> Knowing every app</label>
+                            <label class="mcq-option"><input type="radio" name="q_39" value="2"> Using tools purposefully and reflectively</label>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                        <div class="btn-group">
+                            <button class="check-btn" onclick="checkAnswer(this)">Check Answer</button>
+                            <button class="show-answer-btn" onclick="showAnswer(this)">Show Answer</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="page" id="page-40">
+                <div class="page-content-wrapper">
+                    <h2>Lesson 3 - Knowledge Check 2 / 5</h2>
+                    <div class="quiz-container" data-type="mcq" data-correct="1">
+                        <p style="font-size: 1.2rem; font-weight: bold;">What is the purpose of the DLF digital self-assessment?</p>
+                        <div class="mcq-options">
+                            <label class="mcq-option"><input type="radio" name="q_40" value="0"> To give teachers a grade</label>
+                            <label class="mcq-option"><input type="radio" name="q_40" value="1"> To identify strengths and set professional goals</label>
+                            <label class="mcq-option"><input type="radio" name="q_40" value="2"> To test typing speed</label>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                        <div class="btn-group">
+                            <button class="check-btn" onclick="checkAnswer(this)">Check Answer</button>
+                            <button class="show-answer-btn" onclick="showAnswer(this)">Show Answer</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="page" id="page-41">
+                <div class="page-content-wrapper">
+                    <h2>Lesson 3 - Knowledge Check 3 / 5</h2>
+                    <div class="quiz-container" data-type="drag" data-correct="">
+                        <p class="drag-drop-text">Drag the correct words to fill the gaps:<br><br>Digital competence is the ability to use digital tools purposefully, effectively, and <span class="drop-zone" data-answer="ethically"></span>.</p>
+                        <div class="drag-tokens">
+                            <span class="drag-token" draggable="true" data-word="quickly">quickly</span>
+                            <span class="drag-token" draggable="true" data-word="randomly">randomly</span>
+                            <span class="drag-token" draggable="true" data-word="ethically">ethically</span>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                        <div class="btn-group">
+                            <button class="check-btn" onclick="checkAnswer(this)">Check Answer</button>
+                            <button class="show-answer-btn" onclick="showAnswer(this)">Show Answer</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="page" id="page-42">
+                <div class="page-content-wrapper">
+                    <h2>Lesson 3 - Knowledge Check 4 / 5</h2>
+                    <div class="quiz-container" data-type="drag" data-correct="">
+                        <p class="drag-drop-text">Drag the correct words to fill the gaps:<br><br>A growth mindset involves viewing technology as a <span class="drop-zone" data-answer="learning opportunity"></span> rather than a <span class="drop-zone" data-answer="challenge"></span>.</p>
+                        <div class="drag-tokens">
+                            <span class="drag-token" draggable="true" data-word="challenge">challenge</span>
+                            <span class="drag-token" draggable="true" data-word="learning opportunity">learning opportunity</span>
+                            <span class="drag-token" draggable="true" data-word="waste of time">waste of time</span>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                        <div class="btn-group">
+                            <button class="check-btn" onclick="checkAnswer(this)">Check Answer</button>
+                            <button class="show-answer-btn" onclick="showAnswer(this)">Show Answer</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="page" id="page-43">
+                <div class="page-content-wrapper">
+                    <h2>Lesson 3 - Knowledge Check 5 / 5</h2>
+                    <div class="quiz-container" data-type="fill" data-correct="">
+                        <p class="drag-drop-text">Fill in the blank space:<br><br>The purpose of digital competence reflection is not only self-awareness, but actionable <input type="text" class="fill-blank-input" data-answer="improvement" placeholder="Type here...">.</p>
+                        <div class="quiz-feedback"></div>
+                        <div class="btn-group">
+                            <button class="check-btn" onclick="checkAnswer(this)">Check Answer</button>
+                            <button class="show-answer-btn" onclick="showAnswer(this)">Show Answer</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="page" id="page-44">
+                <div class="page-content-wrapper">
+                    <img src="images/AI IN EDUCATION A SUPPORT TOOL — Module 1 Lesson 4.png" class="page-image" alt="MODULE 1 – LESSON 4">
+                    <h2>MODULE 1 – LESSON 4</h2>
+                    <h1>AI, Ethics &amp; Professional Responsibility</h1>
+                </div>
+            </div>
+            <div class="page" id="page-45">
+                <div class="page-content-wrapper">
+                    <h2>Lesson Introduction</h2>
+                    <p>The increasing use of Artificial Intelligence (AI) in education presents both significant opportunities and important challenges for teachers and schools.</p>
+                    <p>AI tools can support lesson planning, resource creation, differentiation, assessment design, and administrative tasks. However, alongside these benefits comes the need for careful consideration of ethical, pedagogical, and professional responsibilities.</p>
+                    <p>In primary education, where teachers work with young learners in structured and protected environments, the use of AI must always prioritise safety, accuracy, inclusion, and professional judgement.</p>
+                    <p>This lesson explores the role of AI in education through an ethical and professional lens. It examines key issues such as academic integrity, data privacy, bias, and the responsible use of AI tools in classroom practice.</p>
+                    <p>The focus is not on avoiding AI, but on using it in a way that is safe, transparent, and aligned with educational values and national guidelines.</p>
+                </div>
+            </div>
+            <div class="page" id="page-46">
+                <div class="page-content-wrapper">
+                    <h2>The Role of AI in Education</h2>
+                    <p>Artificial Intelligence in education can be understood as a support tool that assists teachers in generating content, analysing information, and improving efficiency.</p>
+                    <p>Common uses in primary education include:</p>
+                    <ul>
+                        <li>Generating lesson plans and teaching resources</li>
+                        <li>Creating differentiated learning materials</li>
+                        <li>Producing assessment questions and rubrics</li>
+                        <li>Supporting administrative communication</li>
+                        <li>Providing ideas for classroom activities</li>
+                    </ul>
+                    <p>However, AI-generated content must always be critically reviewed before use, as it may contain inaccuracies or lack appropriate contextual understanding.</p>
+                    <p>The teacher remains the final decision-maker in all educational contexts.</p>
+                </div>
+            </div>
+            <div class="page" id="page-47">
+                <div class="page-content-wrapper">
+                    <img src="images/ACADEMIC INTEGRITY & RESPONSIBLE AI USE — Module 1 Lesson 4.png" class="page-image" alt="Academic Integrity and Responsible Use">
+                    <h2>Academic Integrity and Responsible Use</h2>
+                    <p>One of the key ethical considerations in education is academic integrity.</p>
+                    <p>In a classroom context, this includes ensuring that:</p>
+                    <ul>
+                        <li>AI is used to support learning, not replace it</li>
+                        <li>Pupils are guided in appropriate use of digital tools</li>
+                        <li>Work submitted reflects genuine understanding</li>
+                        <li>Teachers model responsible use of AI-generated content</li>
+                    </ul>
+                    <p>For teachers, academic integrity also involves transparency when using AI to support planning or resource creation.</p>
+                    <p>It is important to maintain professional accountability for all materials used in teaching, regardless of how they are created.</p>
+                </div>
+            </div>
+            <div class="page" id="page-48">
+                <div class="page-content-wrapper">
+                    <img src="images/DATA PRIVACY & CHILD PROTECTION — Module 1 Lesson 4.png" class="page-image" alt="Data Privacy and Child Protection">
+                    <h2>Data Privacy and Child Protection</h2>
+                    <p>When using AI tools in education, data privacy is a critical concern.</p>
+                    <p>Teachers must ensure that:</p>
+                    <ul>
+                        <li>No sensitive pupil information is entered into AI systems</li>
+                        <li>AI tools comply with school and national data protection policies</li>
+                        <li>Digital platforms used are appropriate for educational contexts</li>
+                        <li>Online tools are used in a safe and controlled manner</li>
+                    </ul>
+                    <p>Protecting pupil data is a legal and ethical responsibility, particularly in primary education settings.</p>
+                </div>
+            </div>
+            <div class="page" id="page-49">
+                <div class="page-content-wrapper">
+                    <img src="images/UNDERSTANDING BIAS IN AI — Module 1 Lesson 4.png" class="page-image" alt="Understanding Bias in AI Systems">
+                    <h2>Understanding Bias in AI Systems</h2>
+                    <p>AI systems are trained on large datasets that may contain bias. As a result, AI-generated content can sometimes reflect:</p>
+                    <ul>
+                        <li>Cultural bias</li>
+                        <li>Gender bias</li>
+                        <li>Incomplete or unbalanced perspectives</li>
+                        <li>Stereotypical assumptions</li>
+                    </ul>
+                    <p>Teachers must critically evaluate AI outputs to ensure that learning materials are inclusive, accurate, and appropriate for all pupils.</p>
+                    <p>This is particularly important in diverse classrooms where representation and inclusion are essential.</p>
+                </div>
+            </div>
+            <div class="page" id="page-50">
+                <div class="page-content-wrapper">
+                    <img src="images/THE TEACHER AS ETHICAL DECISION-MAKER — Module 1 Lesson 4.png" class="page-image" alt="The Teacher as Ethical Decision-Maker">
+                    <h2>The Teacher as Ethical Decision-Maker</h2>
+                    <p>While AI can generate content, it cannot make professional or ethical decisions.</p>
+                    <p>The teacher’s role includes:</p>
+                    <ul>
+                        <li>Evaluating the accuracy of AI-generated content</li>
+                        <li>Ensuring alignment with curriculum and policy</li>
+                        <li>Adapting materials to suit learner needs</li>
+                        <li>Maintaining safeguarding and ethical standards</li>
+                        <li>Making final pedagogical decisions</li>
+                    </ul>
+                    <p>This reinforces the idea that AI is a tool to support teaching, not a replacement for professional judgement.</p>
+                </div>
+            </div>
+            <div class="page" id="page-51">
+                <div class="page-content-wrapper">
+                    <h2>Ethical Scenarios in Classroom Practice</h2>
+                    <p>Teachers may encounter situations such as:</p>
+                    <div class="gallery">
+                        <img src="images/THE TEACHER AS ETHICAL DECISION-MAKER - 1.png" alt="Ethical Scenario 1">
+                        <img src="images/THE TEACHER AS ETHICAL DECISION-MAKER — 2.png" alt="Ethical Scenario 2">
+                    </div>
+                    <h4>Scenario 1: AI-Generated Lesson Content</h4>
+                    <p>An AI tool generates a lesson plan that includes inaccurate historical information.</p>
+                    <p>Teacher Responsibility: Verify accuracy and correct content before use.</p>
+                    <h4>Scenario 2: Pupil Use of AI Tools</h4>
+                    <p>A pupil uses AI to complete a writing task.</p>
+                    <p>Teacher Responsibility: Clarify expectations around independent work and guided use of technology.</p>
+                    <h4>Scenario 3: Data Privacy Concern</h4>
+                    <p>A teacher considers using pupil work in an AI platform for feedback generation.</p>
+                    <p>Teacher Responsibility: Ensure no identifiable pupil data is shared externally.</p>
+                    <p>These scenarios highlight the importance of ongoing professional judgement.</p>
+                </div>
+            </div>
+            <div class="page" id="page-52">
+                <div class="page-content-wrapper">
+                    <h2>Responsible Integration of AI in Teaching</h2>
+                    <p>Effective and responsible use of AI in education involves:</p>
+                    <ul>
+                        <li>Using AI as a support tool, not a replacement for teaching</li>
+                        <li>Reviewing all AI-generated content before use</li>
+                        <li>Teaching pupils about safe and ethical technology use</li>
+                        <li>Following school and national data protection guidelines</li>
+                        <li>Reflecting regularly on digital practice</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="page" id="page-53">
+                <div class="page-content-wrapper">
+                    <div class="reflection-card">
+                        <h3>Reflection Prompt</h3>
+                    <p>Consider your own teaching practice:</p>
+                    <ul>
+                        <li>How do you currently ensure the accuracy of digital or AI-generated content?</li>
+                        <li>What safeguards do you have in place to protect pupil data?</li>
+                        <li>How confident do you feel in guiding pupils on responsible use of digital tools?</li>
+                    </ul>
+                    <p>Record your reflections.</p>
+                    </div>
+                    <div class="takeaway-card">
+                        <h3>Key Takeaway</h3>
+                    <p>AI has the potential to significantly enhance teaching practice, but it must always be used within a strong ethical and professional framework.</p>
+                    <p>The teacher remains central to all decision-making, ensuring that technology is used safely, responsibly, and in the best interests of learners.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="page" id="page-54">
+                <div class="page-content-wrapper">
+                    <h2>Lesson 4 - Knowledge Check 1 / 5</h2>
+                    <div class="quiz-container" data-type="mcq" data-correct="1">
+                        <p style="font-size: 1.2rem; font-weight: bold;">Why must AI-generated content be reviewed by teachers?</p>
+                        <div class="mcq-options">
+                            <label class="mcq-option"><input type="radio" name="q_54" value="0"> Because it is always perfect</label>
+                            <label class="mcq-option"><input type="radio" name="q_54" value="1"> Because it may contain inaccuracies or lack context</label>
+                            <label class="mcq-option"><input type="radio" name="q_54" value="2"> Because it is illegal</label>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                        <div class="btn-group">
+                            <button class="check-btn" onclick="checkAnswer(this)">Check Answer</button>
+                            <button class="show-answer-btn" onclick="showAnswer(this)">Show Answer</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="page" id="page-55">
+                <div class="page-content-wrapper">
+                    <h2>Lesson 4 - Knowledge Check 2 / 5</h2>
+                    <div class="quiz-container" data-type="mcq" data-correct="2">
+                        <p style="font-size: 1.2rem; font-weight: bold;">What is a critical data privacy rule?</p>
+                        <div class="mcq-options">
+                            <label class="mcq-option"><input type="radio" name="q_55" value="0"> Share all data publicly</label>
+                            <label class="mcq-option"><input type="radio" name="q_55" value="1"> Enter sensitive pupil info into AI</label>
+                            <label class="mcq-option"><input type="radio" name="q_55" value="2"> No sensitive pupil info is entered into AI</label>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                        <div class="btn-group">
+                            <button class="check-btn" onclick="checkAnswer(this)">Check Answer</button>
+                            <button class="show-answer-btn" onclick="showAnswer(this)">Show Answer</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="page" id="page-56">
+                <div class="page-content-wrapper">
+                    <h2>Lesson 4 - Knowledge Check 3 / 5</h2>
+                    <div class="quiz-container" data-type="drag" data-correct="">
+                        <p class="drag-drop-text">Drag the correct words to fill the gaps:<br><br>AI systems are trained on datasets that may contain <span class="drop-zone" data-answer="bias"></span>, such as cultural or gender <span class="drop-zone" data-answer="stereotypes"></span>.</p>
+                        <div class="drag-tokens">
+                            <span class="drag-token" draggable="true" data-word="perfection">perfection</span>
+                            <span class="drag-token" draggable="true" data-word="stereotypes">stereotypes</span>
+                            <span class="drag-token" draggable="true" data-word="bias">bias</span>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                        <div class="btn-group">
+                            <button class="check-btn" onclick="checkAnswer(this)">Check Answer</button>
+                            <button class="show-answer-btn" onclick="showAnswer(this)">Show Answer</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="page" id="page-57">
+                <div class="page-content-wrapper">
+                    <h2>Lesson 4 - Knowledge Check 4 / 5</h2>
+                    <div class="quiz-container" data-type="drag" data-correct="">
+                        <p class="drag-drop-text">Drag the correct words to fill the gaps:<br><br>While AI can generate content, it cannot make professional or ethical <span class="drop-zone" data-answer="decisions"></span>.</p>
+                        <div class="drag-tokens">
+                            <span class="drag-token" draggable="true" data-word="files">files</span>
+                            <span class="drag-token" draggable="true" data-word="mistakes">mistakes</span>
+                            <span class="drag-token" draggable="true" data-word="decisions">decisions</span>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                        <div class="btn-group">
+                            <button class="check-btn" onclick="checkAnswer(this)">Check Answer</button>
+                            <button class="show-answer-btn" onclick="showAnswer(this)">Show Answer</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="page" id="page-58">
+                <div class="page-content-wrapper">
+                    <h2>Lesson 4 - Knowledge Check 5 / 5</h2>
+                    <div class="quiz-container" data-type="fill" data-correct="">
+                        <p class="drag-drop-text">Fill in the blank space:<br><br>The teacher remains the final decision-maker to ensure technology is used safely and <input type="text" class="fill-blank-input" data-answer="responsibly" placeholder="Type here...">.</p>
+                        <div class="quiz-feedback"></div>
+                        <div class="btn-group">
+                            <button class="check-btn" onclick="checkAnswer(this)">Check Answer</button>
+                            <button class="show-answer-btn" onclick="showAnswer(this)">Show Answer</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="page" id="page-59">
+                <div class="page-content-wrapper">
+                    <h2>Knowledge Check Results</h2>
+                    <div class="results-container">
+                        <p style="font-size: 1.5rem;">You have completed Module 1!</p>
+                        <p>Your Knowledge Check Score:</p>
+                        <div class="score-display"><span id="final-score">0</span> / 20</div>
+                        <p style="color:var(--text-muted)">Great job reflecting on digital transformation and national policies.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="bottom-nav">
+            <button id="prev-btn" disabled>Previous</button>
+            <span id="page-indicator">Page 1 of 60</span>
+            <button id="next-btn">Next</button>
+        </div>
+    </div>
+</div>
+
+<div id="lightbox" class="lightbox">
+    <span class="lightbox-close">&times;</span>
+    <img class="lightbox-content" id="lightbox-img">
+</div>
+
+<script>
+    const pages = document.querySelectorAll('.page');
+    const tocItems = document.querySelectorAll('.toc-item');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const pageIndicator = document.getElementById('page-indicator');
+    const progressBar = document.getElementById('progress-bar');
+    const toc = document.getElementById('toc');
+    const pagesContainer = document.getElementById('pages-container');
+    
+    let currentPage = 0;
+    const totalPages = pages.length;
+
+    let quizScore = 0;
+    const totalQuizzes = 20;
+    
+    // Track which quizzes have been scored so we don't double count
+    const scoredQuizzes = new Set();
+
+    // SCORM Wrapper
+    var scorm = {
+        API: null,
+        findAPI: function(win) {
+            let findAttempts = 0, findAttemptLimit = 500;
+            while ((!win.API) && (win.parent) && (win.parent !== win) && (findAttempts <= findAttemptLimit)) {
+                findAttempts++;
+                win = win.parent;
+            }
+            return win.API;
+        },
+        init: function() {
+            this.API = this.findAPI(window);
+            if (this.API) {
+                this.API.LMSInitialize("");
+                this.API.LMSSetValue("cmi.core.lesson_status", "incomplete");
+            }
+        },
+        complete: function(score) {
+            if (this.API) {
+                this.API.LMSSetValue("cmi.core.score.raw", score);
+                this.API.LMSSetValue("cmi.core.score.max", "20");
+                this.API.LMSSetValue("cmi.core.score.min", "0");
+                this.API.LMSSetValue("cmi.core.lesson_status", "completed");
+                this.API.LMSCommit("");
+            }
+        },
+        quit: function() {
+            if (this.API) {
+                this.API.LMSFinish("");
+            }
+        }
+    };
+    
+    window.addEventListener('load', () => scorm.init());
+    window.addEventListener('unload', () => scorm.quit());
+
+    function updatePage() {
+        pages.forEach((p, index) => {
+            if (index === currentPage) {
+                p.classList.add('active');
+            } else {
+                p.classList.remove('active');
+            }
+        });
+
+        // scroll back to top of page
+        pagesContainer.scrollTo(0, 0);
+
+        tocItems.forEach((item, index) => {
+            if (parseInt(item.getAttribute('data-page')) === currentPage) {
+                item.classList.add('active');
+                item.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            } else {
+                item.classList.remove('active');
+            }
+        });
+
+        prevBtn.disabled = currentPage === 0;
+        nextBtn.disabled = currentPage === totalPages - 1;
+        
+        pageIndicator.textContent = `Page ${currentPage + 1} of ${totalPages}`;
+        progressBar.style.width = `${((currentPage + 1) / totalPages) * 100}%`;
+        
+        // Check if on last page (Results) to trigger SCORM completion
+        if (currentPage === totalPages - 1) {
+            scorm.complete(quizScore);
+        }
+    }
+
+    prevBtn.addEventListener('click', () => {
+        if (currentPage > 0) {
+            currentPage--;
+            updatePage();
+        }
+    });
+
+    nextBtn.addEventListener('click', () => {
+        if (currentPage < totalPages - 1) {
+            currentPage++;
+            updatePage();
+        }
+    });
+
+    tocItems.forEach(item => {
+        item.addEventListener('click', () => {
+            currentPage = parseInt(item.getAttribute('data-page'));
+            updatePage();
+        });
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' && currentPage < totalPages - 1) {
+            currentPage++;
+            updatePage();
+        } else if (e.key === 'ArrowLeft' && currentPage > 0) {
+            currentPage--;
+            updatePage();
+        }
+    });
+
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightbox-img');
+    const closeBtn = document.querySelector('.lightbox-close');
+
+    document.querySelectorAll('img.page-image, .gallery img').forEach(img => {
+        img.addEventListener('click', () => {
+            lightbox.classList.add('active');
+            lightboxImg.src = img.src;
+        });
+    });
+
+    closeBtn.addEventListener('click', () => {
+        lightbox.classList.remove('active');
+    });
+
+    lightbox.addEventListener('click', (e) => {
+        if (e.target === lightbox) {
+            lightbox.classList.remove('active');
+        }
+    });
+
+    // Quiz Logic
+    window.checkAnswer = function(btn) {
+        const container = btn.closest('.quiz-container');
+        const type = container.dataset.type;
+        const feedback = container.querySelector('.quiz-feedback');
+        const showAnsBtn = container.querySelector('.show-answer-btn');
+        const quizId = container.closest('.page').id;
+        
+        let isCorrect = false;
+        let allFilled = true;
+        
+        if (type === 'mcq') {
+            const checked = container.querySelector('input[type="radio"]:checked');
+            if (!checked) {
+                feedback.textContent = "Please select an answer.";
+                feedback.className = "quiz-feedback neutral";
+                return;
+            }
+            const answer = parseInt(checked.value);
+            const correct = parseInt(container.dataset.correct);
+            if (answer === correct) isCorrect = true;
+        } else if (type === 'drag') {
+            const zones = container.querySelectorAll('.drop-zone');
+            isCorrect = true;
+            zones.forEach(z => {
+                if (!z.textContent) allFilled = false;
+                if (z.textContent.trim().toLowerCase() !== z.dataset.answer.toLowerCase()) isCorrect = false;
+            });
+            if (!allFilled) {
+                feedback.textContent = "Please fill all the blanks.";
+                feedback.className = "quiz-feedback neutral";
+                return;
+            }
+        } else if (type === 'fill') {
+            const inputs = container.querySelectorAll('.fill-blank-input');
+            isCorrect = true;
+            inputs.forEach(inp => {
+                if (!inp.value) allFilled = false;
+                if (inp.value.trim().toLowerCase() !== inp.dataset.answer.toLowerCase()) isCorrect = false;
+            });
+            if (!allFilled) {
+                feedback.textContent = "Please type an answer.";
+                feedback.className = "quiz-feedback neutral";
+                return;
+            }
+        }
+
+        if (isCorrect) {
+            feedback.textContent = "Correct! Great job.";
+            feedback.className = "quiz-feedback correct";
+            btn.style.display = "none";
+            showAnsBtn.style.display = "none";
+            
+            if (!scoredQuizzes.has(quizId)) {
+                quizScore++;
+                scoredQuizzes.add(quizId);
+                document.getElementById('final-score').textContent = quizScore;
+            }
+            
+            // Auto advance
+            setTimeout(() => { 
+                if(currentPage < totalPages - 1) {
+                    currentPage++; updatePage(); 
+                }
+            }, 1500);
+        } else {
+            feedback.textContent = "Incorrect. Try again or show answer.";
+            feedback.className = "quiz-feedback incorrect";
+            showAnsBtn.style.display = "block";
+            
+            // Lock score (can't get point anymore)
+            scoredQuizzes.add(quizId);
+        }
+    };
+
+    window.showAnswer = function(btn) {
+        const container = btn.closest('.quiz-container');
+        const type = container.dataset.type;
+        const feedback = container.querySelector('.quiz-feedback');
+        const checkBtn = container.querySelector('.check-btn');
+        const quizId = container.closest('.page').id;
+        
+        scoredQuizzes.add(quizId); // missed point
+        
+        if (type === 'mcq') {
+            const correct = parseInt(container.dataset.correct);
+            const radios = container.querySelectorAll('input[type="radio"]');
+            radios.forEach(r => {
+                if (parseInt(r.value) === correct) {
+                    r.closest('.mcq-option').style.backgroundColor = 'rgba(46, 204, 113, 0.2)';
+                    r.checked = true;
+                } else {
+                    r.closest('.mcq-option').style.backgroundColor = 'var(--surface-light)';
+                }
+            });
+        } else if (type === 'drag') {
+            const zones = container.querySelectorAll('.drop-zone');
+            zones.forEach(z => {
+                z.textContent = z.dataset.answer;
+                z.classList.add('filled', 'correct-ans');
+            });
+            const tokensContainer = container.querySelector('.drag-tokens');
+            if (tokensContainer) tokensContainer.style.display = 'none';
+        } else if (type === 'fill') {
+            const inputs = container.querySelectorAll('.fill-blank-input');
+            inputs.forEach(inp => {
+                inp.value = inp.dataset.answer;
+                inp.style.backgroundColor = 'rgba(46, 204, 113, 0.2)';
+                inp.style.color = 'var(--correct-color)';
+            });
+        }
+        
+        feedback.textContent = "Answer revealed. Moving to next...";
+        feedback.className = "quiz-feedback neutral";
+        btn.style.display = "none";
+        checkBtn.style.display = "none";
+        
+        setTimeout(() => { 
+            if(currentPage < totalPages - 1) {
+                currentPage++; updatePage(); 
+            }
+        }, 2000);
+    };
+
+    // Drag and drop logic
+    document.addEventListener('dragstart', e => {
+        if (e.target.classList.contains('drag-token')) {
+            e.dataTransfer.setData('text/plain', e.target.dataset.word);
+            e.target.classList.add('dragging');
+        }
+    });
+    document.addEventListener('dragend', e => {
+        if (e.target.classList.contains('drag-token')) {
+            e.target.classList.remove('dragging');
+        }
+    });
+    document.addEventListener('dragover', e => {
+        if (e.target.classList.contains('drop-zone')) {
+            e.preventDefault();
+        }
+    });
+    document.addEventListener('drop', e => {
+        if (e.target.classList.contains('drop-zone')) {
+            e.preventDefault();
+            const word = e.dataTransfer.getData('text/plain');
+            if (word) {
+                e.target.textContent = word;
+                e.target.classList.add('filled');
+                e.target.classList.remove('correct-ans');
+            }
+        }
+    });
+    document.addEventListener('click', e => {
+        if (e.target.classList.contains('drop-zone') && e.target.textContent) {
+            e.target.textContent = "";
+            e.target.classList.remove('filled', 'correct-ans');
+        }
+    });
+
+    updatePage();
+</script>
+</body>
+</html>
